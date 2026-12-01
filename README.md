@@ -1,42 +1,65 @@
-# Deals Api
+# Deals API
 
-## Migrations
+Matches sellers to buyers with semantic search. Built on Cloudflare Workers, Hono, D1, Vectorize and the Vercel AI SDK (Cohere embeddings and reranking).
 
-Local dev
+## Endpoints
 
-```bash
-pnpm wrangler d1 migrations apply deals-db --local
+### `POST /buy`
+
+Registers a buyer's request.
+
+```json
+{ "content": "Looking for a used road bike", "email": "a@b.com", "phone": "+48 123 456 789" }
 ```
 
-On the server
+Returns `201 { "id": 1 }`. Email and phone are stored but never exposed.
+
+### `POST /sell`
+
+Finds buyers for what a seller has.
+
+```json
+{ "content": "Selling a 2019 Trek road bike" }
+```
+
+Returns up to 20 matches, ranked by relevance:
+
+```json
+[{ "id": 1, "content": "...", "created_at": "...", "score": 0.93 }]
+```
+
+All endpoints are rate limited to 100 requests per 60 seconds per IP.
+
+## Setup
+
+```bash
+pnpm install
+pnpm wrangler d1 migrations apply deals-db --local
+pnpm dev
+```
+
+Generate binding types after changing `wrangler.jsonc`:
+
+```bash
+pnpm cf-typegen
+```
+
+## Deploy
 
 ```bash
 pnpm wrangler d1 migrations apply deals-db --remote
+pnpm deploy
 ```
 
-## AI 
+## Vectorize
 
-Vectorize db
+The index must match the embedding size (1536 dimensions). Create it once:
 
-```bash 
-pnpm create cloudflare@latest vectorize-tutorial
+```bash
+pnpm wrangler vectorize create deals-buy-listings --dimensions=1536 --metric=cosine
 ```
 
-Example of usage with ai
+## Models
 
-```
-import { generateText } from 'ai';
-
-const result = await embed({
-  model: 'cohere/embed-v5.0-fast',
-  value: 'Sunny day at the beach',
-})
-
-console.log(text);
-```
-
-Models
-
-Embed: `cohere/embed-v5.0-fast`
-Rerank: `cohere/rerank-v5-fast`
-
+- Embed: `cohere/embed-v5.0-fast`
+- Rerank: `cohere/rerank-v5-fast`

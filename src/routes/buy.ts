@@ -1,9 +1,9 @@
 import { Hono } from "hono";
-import { zValidator } from '@hono/zod-validator'
-import { buySchema } from "../schema";
+import { zValidator } from "@hono/zod-validator";
 import { embed } from "ai";
+import { buySchema } from "../schema";
 
-const buy = new Hono<{ Bindings: CloudflareBindings }>()
+const buy = new Hono<{ Bindings: CloudflareBindings }>();
 
 buy.post('/', zValidator('json', buySchema), async (c) => {
   const { content, email, phone } = c.req.valid('json')
@@ -12,7 +12,7 @@ buy.post('/', zValidator('json', buySchema), async (c) => {
     model: 'cohere/embed-v5.0-fast',
     value: content,
     dimensions: 1536,
-    providerOptions: { cohere:  { inputType: 'search_document' } }
+    providerOptions: { cohere: { inputType: 'search_document' } },
   })
 
   const { meta } = await c.env.DB
@@ -20,12 +20,16 @@ buy.post('/', zValidator('json', buySchema), async (c) => {
     .bind(content, email, phone)
     .run()
 
-  await c.env.VECTORIZE.upsert([{ 
-    id: String(meta.last_row_id), 
-    values: embedding 
-  }])
+  const id = meta.last_row_id
 
-  return c.json({ id: meta.last_row_id }, 201)
+  try {
+    await c.env.VECTORIZE.upsert([{ id: String(id), values: embedding }])
+  } catch (err) {
+    await c.env.DB.prepare('DELETE FROM buy WHERE id = ?').bind(id).run()
+    throw err
+  }
+
+  return c.json({ id }, 201)
 })
 
-export default buy
+export default buy;
