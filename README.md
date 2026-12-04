@@ -63,3 +63,9 @@ pnpm wrangler vectorize create deals-buy-listings --dimensions=1536 --metric=cos
 
 - Embed: `cohere/embed-v5.0-fast`
 - Rerank: `cohere/rerank-v5-fast`
+
+## Stripe
+
+```bash
+stripe listen --forward-to localhost:8787/stripe/webhook
+```

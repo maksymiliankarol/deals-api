@@ -7,8 +7,13 @@ export const buySchema = z.object({
     .string()
     .trim()
     .regex(/^\+?[\d\s()-]{7,20}$/, "Invalid phone number"),
-});
+})
 
 export const sellSchema = z.object({
   content: z.string().trim().min(1)
+})
+
+export const unlockSchema = z.object({
+  id: z.number().int().positive(),
+  session_id: z.string().startsWith('cs_').max(255).optional(),
 })

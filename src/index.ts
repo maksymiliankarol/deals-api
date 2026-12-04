@@ -1,17 +1,15 @@
 import { Hono } from 'hono'
-import { logger } from 'hono/logger'
 import { cors } from 'hono/cors'
+import { logger } from 'hono/logger'
 import buy from './routes/buy'
 import sell from './routes/sell'
+import unlock from './routes/unlock'
+import stripeRoutes from './routes/stripe'
 
 const app = new Hono<{ Bindings: CloudflareBindings }>()
 
 app.use(logger())
 app.use(cors())
-app.use(async (c, next) => {
-  await next()
-  c.header('X-Latest-Version', c.env.LATEST_CLI_VERSION)
-})
 
 app.use(async (c, next) => {
   const key = c.req.header('cf-connecting-ip') ?? 'unknown'
@@ -20,10 +18,12 @@ app.use(async (c, next) => {
   await next()
 })
 
-app.get('/', (c) => c.text('Hello Deeeeeeals!'))
+app.get('/', (c) => c.text('Metalogrom Deals!'))
 app.get('/cli', (c) => c.redirect('https://github.com/maksymiliankarol/deals-cli/releases/latest/download/install.sh', 302))
 app.route('/buy', buy)
 app.route('/sell', sell)
+app.route('/unlock', unlock)
+app.route('/stripe', stripeRoutes)
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404))
 
